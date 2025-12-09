@@ -1,19 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
-import { validationResult } from 'express-validator';
 import { StatusCodes } from 'http-status-codes';
 import { itineraryService } from '../services/itineraryService';
 
 export class ItineraryController {
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const errors = validationResult(req);
-      if (!errors.isEmpty()) {
-        res.status(StatusCodes.BAD_REQUEST).json({ message: 'Validation failed', errors: errors.array() });
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
         return;
       }
 
-      const userId = req.user!.userId;
-      const itinerary = await itineraryService.create(userId, req.body);
+      const itinerary = await itineraryService.create(req.user.userId, req.body);
       res.status(StatusCodes.CREATED).json(itinerary);
     } catch (error) {
       next(error);
@@ -22,12 +19,15 @@ export class ItineraryController {
 
   async list(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const userId = req.user!.userId;
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+        return;
+      }
 
       const { page, limit, sort, destination } = req.query;
 
       const result = await itineraryService.list({
-        userId,
+        userId: req.user.userId,
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
         sort: sort as string | undefined,
@@ -42,8 +42,12 @@ export class ItineraryController {
 
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const userId = req.user!.userId;
-      const itinerary = await itineraryService.findByIdForUser(userId, req.params.id);
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const itinerary = await itineraryService.findByIdForUser(req.user.userId, req.params.id);
       res.status(StatusCodes.OK).json(itinerary);
     } catch (error) {
       next(error);
@@ -52,14 +56,12 @@ export class ItineraryController {
 
   async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const errors = validationResult(req);
-      if (!errors.isEmpty()) {
-        res.status(StatusCodes.BAD_REQUEST).json({ message: 'Validation failed', errors: errors.array() });
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
         return;
       }
 
-      const userId = req.user!.userId;
-      const itinerary = await itineraryService.update(userId, req.params.id, req.body);
+      const itinerary = await itineraryService.update(req.user.userId, req.params.id, req.body);
       res.status(StatusCodes.OK).json(itinerary);
     } catch (error) {
       next(error);
@@ -68,8 +70,12 @@ export class ItineraryController {
 
   async remove(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const userId = req.user!.userId;
-      await itineraryService.remove(userId, req.params.id);
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      await itineraryService.remove(req.user.userId, req.params.id);
       res.status(StatusCodes.NO_CONTENT).send();
     } catch (error) {
       next(error);
@@ -78,8 +84,12 @@ export class ItineraryController {
 
   async generateShareLink(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const userId = req.user!.userId;
-      const itinerary = await itineraryService.generateShareableLink(userId, req.params.id);
+      if (!req.user) {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const itinerary = await itineraryService.generateShareableLink(req.user.userId, req.params.id);
       res.status(StatusCodes.OK).json({
         shareableId: itinerary.shareableId
       });

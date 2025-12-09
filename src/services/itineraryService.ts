@@ -93,19 +93,22 @@ class ItineraryService {
   }
 
   async list(query: QueryItinerariesInput) {
+    const MAX_LIMIT = 100;
+    const DEFAULT_LIMIT = 10;
+
     const page = query.page && query.page > 0 ? query.page : 1;
-    const limit = query.limit && query.limit > 0 ? query.limit : 10;
+    const limit = Math.min(query.limit && query.limit > 0 ? query.limit : DEFAULT_LIMIT, MAX_LIMIT);
     const skip = (page - 1) * limit;
 
     const filter: Record<string, unknown> = {
       userId: query.userId
     };
     if (query.destination) {
-      filter.destination = query.destination;
+      filter.destination = { $regex: query.destination, $options: 'i' };
     }
 
     const sortField = query.sort ?? 'createdAt';
-    const validSortFields = ['createdAt', 'startDate', 'title'];
+    const validSortFields = ['createdAt', 'startDate', 'title', 'destination'];
 
     // Determine sort direction and field
     const isDescending = sortField.startsWith('-');
@@ -120,7 +123,7 @@ class ItineraryService {
     }
 
     const [items, total] = await Promise.all([
-      ItineraryModel.find(filter).sort(sort).skip(skip).limit(limit),
+      ItineraryModel.find(filter).sort(sort).skip(skip).limit(limit).lean(),
       ItineraryModel.countDocuments(filter)
     ]);
 

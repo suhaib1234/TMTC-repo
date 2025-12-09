@@ -17,26 +17,44 @@ import swaggerDocument from './docs/openapi.json';
 export function createApp(): express.Express {
   const app = express();
 
-  // Global middlewares
+  // Security & parsing
   app.use(helmet());
   app.use(
     cors({
-      origin: '*'
+      origin:
+        env.nodeEnv === 'production'
+          ? env.allowedOrigins
+          : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173'],
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization']
     })
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 
-  // Basic rate limiting (bonus feature)
+  // Rate limiting
   const limiter = rateLimit({
     windowMs: env.rateLimitWindowMs,
-    max: env.rateLimitMax
+    max: env.rateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false
   });
   app.use(limiter);
 
-  // Health check
-  app.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
+  // Health check with dependency status
+  app.get('/health', async (_req, res) => {
+    const mongoose = await import('mongoose');
+    const { redisClient } = await import('./config/redisClient');
+    const checks = {
+      server: 'ok',
+      database: mongoose.default.connection.readyState === 1 ? 'ok' : 'down',
+      redis: redisClient.isOpen ? 'ok' : 'down',
+      timestamp: new Date().toISOString()
+    };
+    const status = checks.database === 'ok' ? 200 : 503;
+    res.status(status).json(checks);
   });
 
   // API routes

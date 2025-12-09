@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { StatusCodes, getReasonPhrase } from 'http-status-codes';
+import { env } from '../config/env';
 
 interface ApiError extends Error {
   statusCode?: number;
@@ -12,14 +13,26 @@ interface ApiError extends Error {
  */
 export function errorHandler(
   err: ApiError,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
   const statusCode = err.statusCode ?? StatusCodes.INTERNAL_SERVER_ERROR;
 
   if (statusCode >= 500) {
-    console.error('Unhandled error', err);
+    console.error('Unhandled error', {
+      message: err.message,
+      stack: env.nodeEnv !== 'production' ? err.stack : undefined,
+      path: req.path,
+      method: req.method
+    });
+  } else if (env.nodeEnv !== 'production') {
+    console.warn('Client error', {
+      message: err.message,
+      path: req.path,
+      method: req.method,
+      statusCode
+    });
   }
 
   res.status(statusCode).json({

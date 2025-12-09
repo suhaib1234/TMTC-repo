@@ -30,7 +30,7 @@ describe('Travel Itinerary API (auth + itineraries)', () => {
       const res = await request(app).post('/api/auth/register').send({
         name: 'Test User',
         email: 'test@example.com',
-        password: 'password123'
+        password: 'Password123!'
       });
 
       expect(res.status).toBe(201);
@@ -41,7 +41,7 @@ describe('Travel Itinerary API (auth + itineraries)', () => {
     it('logs in an existing user', async () => {
       const res = await request(app).post('/api/auth/login').send({
         email: 'test@example.com',
-        password: 'password123'
+        password: 'Password123!'
       });
 
       expect(res.status).toBe(200);

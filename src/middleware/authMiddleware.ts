@@ -31,7 +31,10 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     const decoded = jwt.verify(token, env.jwtSecret) as AuthPayload;
     req.user = decoded;
     next();
-  } catch {
+  } catch (error) {
+    if (env.nodeEnv !== 'production') {
+      console.error('JWT verification failed', error);
+    }
     res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Invalid or expired token' });
   }
 }

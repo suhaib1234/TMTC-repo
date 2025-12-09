@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { body } from 'express-validator';
 import { authController } from '../controllers/authController';
+import { validateRequest } from '../middleware/validateRequest';
 
 export const authRouter = Router();
 
@@ -8,13 +9,15 @@ export const authRouter = Router();
 authRouter.post(
   '/register',
   [
-    body('name').isString().trim().isLength({ min: 2 }).withMessage('Name is required'),
-    body('email').isEmail().withMessage('Valid email is required'),
+    body('name').isString().trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2-100 chars'),
+    body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
     body('password')
       .isString()
-      .isLength({ min: 6 })
-      .withMessage('Password must be at least 6 characters long')
+      .isLength({ min: 8, max: 128 })
+      .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/)
+      .withMessage('Password needs 8+ chars, upper, lower, number, special (@$!%*?&)')
   ],
+  validateRequest,
   (req: Request, res: Response, next: NextFunction) => authController.register(req, res, next)
 );
 
@@ -22,9 +25,10 @@ authRouter.post(
 authRouter.post(
   '/login',
   [
-    body('email').isEmail().withMessage('Valid email is required'),
-    body('password').isString().withMessage('Password is required')
+    body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
+    body('password').isString().notEmpty().withMessage('Password is required')
   ],
+  validateRequest,
   (req: Request, res: Response, next: NextFunction) => authController.login(req, res, next)
 );
 
